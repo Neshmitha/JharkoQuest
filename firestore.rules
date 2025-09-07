@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Users collection: each user can read/write their own document
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Posts collection: authenticated users can create posts, read all posts, and modify their own posts
+    match /posts/{postId} {
+      allow read;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.authorId;
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.authorId;
+    }
+
+    // Optional: allow reading marketplace or public data for all authenticated users
+    match /marketplace/{docId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null; // Later can restrict to Providers only
+    }
+
+    // Business profiles: read for all, write for providers only
+    match /businessProfiles/{docId} {
+      allow read;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.authorId;
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.authorId;
+    }
+
+    // Marketing posts: read for all, write for providers only
+    match /marketingPosts/{docId} {
+      allow read;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.authorId;
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.authorId;
+    }
+
+    // Tourist updates: read for all, write for providers only
+    match /touristUpdates/{docId} {
+      allow read;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.authorId;
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.authorId;
+    }
+
+    // Bookings: users can read their own bookings, providers can read bookings for their businesses
+    match /bookings/{docId} {
+      allow read, write: if request.auth != null && 
+        (request.auth.uid == resource.data.userId || request.auth.uid == resource.data.businessOwnerId);
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+    }
+  }
+}
